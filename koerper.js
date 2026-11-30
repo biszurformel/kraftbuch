@@ -1,59 +1,99 @@
-/* Kraftbuch – Körperkarte (vorne + hinten), eigene Zeichnung.
-   koerperSVG(farben, titel) – farben: {Muskelname: '#hex'} ; nicht genannte Muskeln bleiben grau. */
+/* Kraftbuch – Körperkarte (vorne + hinten), eigene Zeichnung, v0.3.
+   koerperSVG(farben) – farben: {Muskelname: '#hex', Muskelname_tip: 'Text'}; nicht genannte Muskeln bleiben grau.
+   Gezeichnet wird jeweils die linke Körperhälfte (Figur 200 breit, Mitte x = 100); die rechte entsteht durch Spiegeln. */
 "use strict";
 var KARTE_MUSKELN = ['Brust','Rücken','Schultern','Bizeps','Trizeps','Quadrizeps','Beinbeuger','Gesäß','Waden','Unterarme','Bauch','Trapez','Unterer Rücken','Adduktoren'];
 var ROT = ['#fecaca','#fca5a5','#f87171','#dc2626','#991b1b'];      // Hauptmuskel: hell -> dunkel
 var ORANGE = ['#fed7aa','#fdba74','#fb923c','#ea580c','#9a3412'];   // Hilfsmuskel
-var GRAU = '#cfcfd4', SILH = '#5b5b63';
+var GRAU = '#5d5d67', SILH = '#2f2f36', NEBEN = '#45454e';          // Muskel ungenutzt · Körper · nicht erfasste Muskeln
 
-/* Formen der linken Körperhälfte (Figur 160 breit, Mitte x=80); die rechte wird gespiegelt */
+/* ---------- Grundkörper (linke Hälfte) ---------- */
+var KOERPER = [
+ 'M90,44 C90,56 89,64 86,72 L100,74 L100,44 Z',                                                     // Hals
+ 'M100,60 L91,62 C87,70 78,76 64,79 C54,81 47,88 45,100 C44,109 46,117 50,123 L64,121 C63,136 64,152 68,166 C71,177 72,188 70,198 C68,208 64,216 63,228 L100,240 Z', // Rumpf
+ 'M64,212 C60,230 59,250 61,270 C63,286 67,298 69,308 C65,320 63,334 64,348 C65,362 71,378 75,392 L90,394 C90,380 94,362 94,348 C95,334 93,322 92,312 C94,298 96,282 97,266 C98,254 99,244 100,234 Z', // Bein
+ 'M75,390 C71,397 67,403 69,408 C71,412 89,412 93,410 C95,405 93,397 90,391 Z',                       // Fuß
+ 'M52,94 C45,103 41,117 41,132 C41,146 40,156 37,167 C33,178 30,190 29,203 C28,215 28,225 28,234 L38,236 C40,222 44,207 48,194 C51,184 53,175 54,166 C57,155 60,141 61,129 C62,120 61,112 58,104 Z', // Arm
+ 'M28,231 C25,240 24,251 25,261 C26,269 29,274 33,273 C37,271 39,263 40,255 C42,253 44,249 43,245 C42,241 40,238 38,234 Z'  // Hand
+];
+var KOPF = 'M100,7 C111,7 117,15 117,28 C117,40 112,50 104,55 Q100,57 96,55 C88,50 83,40 83,28 C83,15 89,7 100,7 Z';
+
+/* ---------- Muskeln: [Muskel ('' = nicht erfasst), Pfad] ---------- */
 var VORNE = [
- ['Trapez','path','M71,52 L58,63 L73,61 Z'],
- ['Schultern','ellipse',[50,72,12,13,-15]],
- ['Brust','path','M79,62 C67,59 57,66 58,79 C60,92 71,96 79,93 Z'],
- ['Bizeps','ellipse',[43,101,8,18,12]],
- ['Unterarme','ellipse',[36,140,7,20,14]],
- ['Bauch','path','M71,98 L79,98 L79,150 L72,150 C70,135 70,112 71,98 Z'],
- ['Bauch','path','M68,98 C61,110 60,130 65,148 L69,148 C68,130 68,112 68,98 Z'],
- ['Quadrizeps','ellipse',[67,201,12,38,-3]],
- ['Adduktoren','path','M79,168 C74,172 73,190 76,214 L79,214 Z'],
- ['Waden','ellipse',[65,281,8,26,2]],
+ ['','M90,47 C92,57 95,67 98,78 L95.5,79 C92.5,68 89.5,58 88,49 Z'],
+ ['Trapez','M91,62 C87,70 78,76 66,80 C74,81.5 82,81.5 89.5,80 C91.5,74 92.5,68 91,62 Z'],
+ ['Schultern','M64,80 C54,81 46,88 45,99 C44,108 46,116 49,122 C50,112 52,101 55,93 C58,87 61,83 64,80 Z'],
+ ['Schultern','M69,82 C63,84 59,89 57,96 C55,104 54,112 54,120 L57,122 C60,112 64,102 68,94 C70,90 71,86 69,82 Z'],
+ ['Brust','M98,87 C94,84.5 84,83.5 72.5,85.5 C68,94 64,105 60,117 C64,124 70,129 77,132 C84,135 93,134 96.5,131 C97.6,130 98,128.5 98,127 Z'],
+ ['','M64,126 C67,128 70,131 72,135 C69,136 66,135 64,133 Z'],
+ ['','M65,137 C68,139 71,142 72,146 C69,147 67,146 65,144 Z'],
+ ['','M66,148 C69,150 71,153 72,157 C70,158 68,157 66,155 Z'],
+ ['Bauch','M98.8,136 L89,136 C87,136 86,138 86,141 L86,149 C86,151 87,152 89,152 L98.8,152 Z'],
+ ['Bauch','M98.8,155 L89,155 C87,155 86,157 86,159 L86,168 C86,170 87,171 89,171 L98.8,171 Z'],
+ ['Bauch','M98.8,174 L89,174 C87,174 86,176 86,178 L86,189 C86,191 87,192 89,192 L98.8,192 Z'],
+ ['Bauch','M98.8,195 L89,195 C87,195 86,197 86,200 C86,212 89,224 95,231 L98.8,233 Z'],
+ ['Bauch','M84,140 C79,138 74,139 70,142 C72,154 74,166 74,178 C74,190 72,199 69,207 C75,215 83,223 91,231 C87,220 84,206 84,192 C84,175 84,156 84,140 Z'],
+ ['Bizeps','M57,122 C50,127 46,138 45.5,150 C45,158 47,164 50,168 L53,168 C57,160 60,148 60,136 C60,129 59,125 57,122 Z'],
+ ['Trizeps','M47,123 C43,131 41,142 41,153 C41,159 42,163 44,166 L47,167 C45,156 44.5,140 47,123 Z'],
+ ['Unterarme','M40,160 C34,168 30,180 30,192 C30,203 31,212 33,221 C35,208 38,196 41,186 C43,177 44,169 43,163 Z'],
+ ['Unterarme','M45,166 C40,175 36,187 35,199 C34,208 35,216 36.5,223 C40,212 45,201 48,193 C51,184 53,176 53,168 C51,166 48,165 45,166 Z'],
+ ['Adduktoren','M84.5,233 C86,235 86.5,236.5 87,238 C89.5,248 89.5,262 88.5,275 C91,273 93.5,272 96,271 C97,262 98,252 99,242 C99.3,239 99.5,237 99.5,235.5 C94,234 89,233 84.5,233 Z'],
+ ['Quadrizeps','M65.5,221 C61.5,236 60,252 61.5,270 C63,286 66.5,298 69.5,306 L75.5,306 C73.5,298 72.5,290 72,280 C71.5,268 71,250 72,232 C70.5,227 68,223 65.5,221 Z'],
+ ['Quadrizeps','M72,232 C71,250 71.5,268 72,280 C72.5,290 73.5,298 75.5,306 L82,306 C85,298 87.5,288 88.5,276 C89.5,262 89.5,248 87,238 C85,231 80.5,226 76.5,224 C74.5,225 72.8,228 72,232 Z'],
+ ['Quadrizeps','M88.5,276 C87.5,288 85,298 82,306 L87,308.5 C91.5,309 95,305 95.8,298 C96.6,290 96.6,280 96,271 C93.5,272 91,273 88.5,276 Z'],
+ ['Waden','M68,318 C64,328 63,340 64,352 C65,360 68,366 72,370 C73,358 73,344 72,330 C71,324 70,320 68,318 Z'],
+ ['','M75,318 C73,332 73,346 75,360 C77,370 79,380 81,388 L84,388 C84,374 83,358 83,344 C83,332 81,322 78,316 Z'],
+ ['Waden','M86,316 C91,322 95,334 95,346 C95,356 92,364 89,370 C87,358 86,344 86,332 Z']
 ];
 var HINTEN = [
- ['Trapez','path','M80,46 L60,63 L66,70 L80,104 Z'],
- ['Schultern','ellipse',[50,72,12,13,-15]],
- ['Trizeps','ellipse',[43,101,8,18,12]],
- ['Unterarme','ellipse',[36,140,7,20,14]],
- ['Rücken','path','M77,104 L65,72 C58,80 58,98 62,112 C66,124 72,132 78,134 Z'],
- ['Unterer Rücken','path','M72,130 L79,134 L79,156 L71,154 Z'],
- ['Gesäß','ellipse',[69,172,12,15,0]],
- ['Beinbeuger','ellipse',[68,216,11,30,-2]],
- ['Waden','ellipse',[66,274,10,25,2]],
+ ['Trapez','M100,60 L91,62 C87,70 78,76 64,80 C74,82 86,84 100,86 Z'],
+ ['Trapez','M100,89 C88,88 77,87 68,87 C76,93 83,102 88,113 C93,125 97,137 100,150 Z'],
+ ['Schultern','M62,82 C53,83 46,90 45,101 C44,110 46,118 50,124 C54,114 58,104 64,96 C66,92 66,86 62,82 Z'],
+ ['Rücken','M85,112 C81,103 75,96 68,93 C64,99 62,106 62,112 C68,117 77,118 85,114 Z'],
+ ['Rücken','M62,116 C62,121 63,125 65,127 C72,127 79,123 84,118 C77,120 69,120 62,116 Z'],
+ ['Rücken','M88,118 C82,127 73,131 64,130 C64,146 67,162 72,176 C76,188 82,198 88,205 C87,188 87,170 88,156 C89,140 90,128 88,118 Z'],
+ ['Unterer Rücken','M98.5,152 C94,152 91,158 90.5,168 C90,182 90,196 92,208 C95,211 97,211 98.5,210 Z'],
+ ['Gesäß','M68,206 C66,212 65,218 66,224 C72,216 80,210 90,208 C84,204 76,202 68,206 Z'],
+ ['Gesäß','M98.8,214 C90,212 78,216 70,224 C64,232 63,244 68,254 C74,262 86,264 98.8,260 Z'],
+ ['Beinbeuger','M64,262 C60,274 60,288 63,300 C65,308 69,314 74,318 C76,304 78,288 79,270 C75,266 70,263 64,262 Z'],
+ ['Beinbeuger','M82,268 C81,284 81,300 83,316 C88,316 92,310 94,300 C95,288 94,276 93,266 C89,266 86,267 82,268 Z'],
+ ['Adduktoren','M97,263 C95.5,272 95.5,284 96.5,296 C98.5,288 99.2,276 99.2,264 Z'],
+ ['Waden','M68,318 C63,328 62,342 64,354 C66,364 72,370 78,368 C79,354 79,336 77,322 C74,318 71,317 68,318 Z'],
+ ['Waden','M81,320 C81,336 81,352 83,370 C89,372 94,366 95,354 C96,342 94,328 89,318 C86,317 83,318 81,320 Z'],
+ ['Waden','M66,360 C67,371 71,381 75,388 L89,388 C91,380 93,371 94,362 C91,372 87,377 81,377 C74,377 69,370 66,360 Z'],
+ ['Trizeps','M48,122 C43,130 41,142 41,154 C41,160 43,164 46,167 C47,158 49,149 50.5,140 C51.5,133 51,127 48,122 Z'],
+ ['Trizeps','M53,120 C57,122 60.5,126 61,132 C60.5,144 57.5,156 53.5,166 L49.5,167 C49.5,158 51,148 52,138 C52.8,131 53,125 53,120 Z'],
+ ['Unterarme','M40,164 C34,173 30,186 30,198 C30,207 31,215 33,222 C35,210 38,199 42,189 C45,180 46,173 45,166 Z'],
+ ['Unterarme','M48,167 C44,178 40,191 37.5,203 C36,212 36,219 36.5,225 C40,214 45,203 48.5,194 C51,186 53,177 52.5,168 Z']
 ];
-var NEUTRAL = [ // Kopf, Hände, Knie, Füße
- ['ellipse',[80,24,15,18,0]],['rect',[74,40,12,14,4]],['ellipse',[31,170,6,9,14]],['ellipse',[66,245,8,7,0]],['ellipse',[63,316,8,5,0]]];
 
-function _form(f,fill,extra){
-  if(f[0]==='path') return '<path d="'+f[1]+'" fill="'+fill+'"'+(extra||'')+'/>';
-  var e=f[1]; return '<ellipse cx="'+e[0]+'" cy="'+e[1]+'" rx="'+e[2]+'" ry="'+e[3]+'" transform="rotate('+e[4]+' '+e[0]+' '+e[1]+')" fill="'+fill+'"'+(extra||'')+'/>';
+var _kId = 0;
+var SPIEGEL = ' transform="translate(200,0) scale(-1,1)"';
+function _haelfte(formen, farben, glanz){
+  var a = '', b = '';
+  formen.forEach(function(f){
+    var m = f[0], fill = m ? (farben[m] || GRAU) : NEBEN;
+    var tip = m ? ' data-tip="' + m + (farben[m + '_tip'] ? '|' + farben[m + '_tip'] : '') + '"' : '';
+    a += '<path d="' + f[1] + '" fill="' + fill + '"' + tip + '/>';
+    b += '<path d="' + f[1] + '"/>';
+  });
+  return '<g stroke="' + SILH + '" stroke-width="1.3" stroke-linejoin="round">' + a + '</g>' +
+         '<g fill="url(#' + glanz + ')" pointer-events="none">' + b + '</g>';
 }
-function _neutral(n){ var a=n[1]; return n[0]==='rect'?'<rect x="'+a[0]+'" y="'+a[1]+'" width="'+a[2]+'" height="'+a[3]+'" rx="'+a[4]+'" fill="'+SILH+'"/>':_form(['ellipse',a],SILH); }
-function _silhouette(){ // Grundkörper als Schatten hinter den Muskeln
-  return '<g fill="none" stroke="'+SILH+'" stroke-linecap="round" stroke-linejoin="round">'+
-   '<path d="M50,70 L42,108 L33,162" stroke-width="20"/><path d="M68,168 L67,240 L64,310" stroke-width="27"/></g>'+
-   '<path d="M56,60 C66,52 94,52 104,60 L106,110 C104,140 102,160 104,178 L56,178 C58,160 56,140 54,110 Z" fill="'+SILH+'"/>';
-}
-function _figur(formen,farben,dx,titel){
-  var halb=function(){ return formen.map(function(f){ var m=f[0]; return _form([f[1],f[2]],farben[m]||GRAU,' data-tip="'+m+(farben[m+'_tip']?'|'+farben[m+'_tip']:'')+'" stroke="#00000055" stroke-width=".8"'); }).join(''); };
-  var neutral=NEUTRAL.map(_neutral).join('');
-  return '<g transform="translate('+dx+',0)">'+_silhouette()+'<g transform="translate(160,0) scale(-1,1)">'+_silhouette()+'</g>'+
-    neutral+'<g transform="translate(160,0) scale(-1,1)">'+NEUTRAL.slice(2).map(_neutral).join('')+'</g>'+
-    halb()+'<g transform="translate(160,0) scale(-1,1)">'+halb()+'</g>'+
-    '<text x="80" y="338" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="1.5" style="fill:var(--tx3)">'+titel+'</text></g>';
+function _figur(formen, farben, dx, titel, glanz){
+  var koerper = KOERPER.map(function(d){ return '<path d="' + d + '"/>'; }).join('');
+  var links = '<g fill="' + SILH + '">' + koerper + '<ellipse cx="83.5" cy="31" rx="3" ry="6.5"/></g>' + _haelfte(formen, farben, glanz);
+  return '<g transform="translate(' + dx + ',0)">' +
+    links + '<g' + SPIEGEL + '>' + links + '</g>' +
+    '<path d="' + KOPF + '" fill="' + SILH + '"/>' +
+    '<text x="100" y="432" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="2" style="fill:var(--tx3)">' + titel + '</text></g>';
 }
 function koerperSVG(farben){
-  return '<svg class="koerper" viewBox="0 0 330 345" role="img" aria-label="Körperkarte vorne und hinten">'+
-    _figur(VORNE,farben,0,'VORNE')+_figur(HINTEN,farben,170,'HINTEN')+'</svg>';
+  var g = 'kglanz' + (++_kId);
+  return '<svg class="koerper" viewBox="0 0 410 440" role="img" aria-label="Körperkarte vorne und hinten">' +
+    '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2=".35" y2="1">' +
+    '<stop offset="0" stop-color="#fff" stop-opacity=".17"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>' +
+    _figur(VORNE, farben, 0, 'VORNE', g) + _figur(HINTEN, farben, 210, 'HINTEN', g) + '</svg>';
 }
 /* Farbe aus Belastung: p = Sätze als Hauptmuskel, s = als Hilfsmuskel, ref = Sätze für "voll" */
 function belastungsFarbe(p,s,ref){

@@ -39,7 +39,7 @@ var UEBUNGEN_START = [
  {id:'diamond',name:'Diamond-Liegestütze',m:'Trizeps',bwf:0.65,hands:1,ort:'Drinnen',sets:3,rmin:15,rmax:20,kgLabel:'Weste'},
  {id:'gtg',name:'Grease the Groove (Klimmzüge)',m:'Rücken',bwf:1,hands:1,ort:'Tür',sets:6,rmin:6,rmax:6,hard:false,prog:'reps',kgLabel:'+kg'},
 ];
-var TPL = {
+var TPL_START = {
  A:{name:'Ganzkörper A',sub:'schwer · Druck',items:[['1a','dips'],['1b','row'],['2a','pullup'],['2b','ringpu'],['3','bss'],['4','legcurl'],['5a','lateral'],['5b','calf'],['6a','curls'],['6b','ohtri']]},
  B:{name:'Ganzkörper B',sub:'schwer · Zug',items:[['1a','chin'],['1b','flat'],['2','rdl'],['3','lunge'],['4a','inclcurl'],['4b','french'],['5','rear']]},
  C:{name:'Ganzkörper C',sub:'EMOM · Volumen',items:[['1','emompull'],['1','emompush'],['2a','ohp'],['2b','calf'],['3','goblet'],['4','hip'],['5a','hammer'],['5b','kick']]},
@@ -48,7 +48,17 @@ var TPL = {
  GtG:{name:'Grease the Groove',sub:'nie bis Versagen',items:[['','gtg']]},
  Frei:{name:'Freies Training',sub:'Übungen selbst wählen',items:[]},
 };
-var PLAN_TAG = {1:['A'],2:['ArmDi','GtG'],3:['B'],4:['GtG'],5:['C'],6:['ArmSa','GtG'],0:[]};
+var PLAN_TAG_START = {1:['A'],2:['ArmDi','GtG'],3:['B'],4:['GtG'],5:['C'],6:['ArmSa','GtG'],0:[]};
+/* Aktiver Plan: kommt aus dem gespeicherten Zustand (S.plan), Plan v3 ist nur der Startwert */
+var TPL = TPL_START, PLAN_TAG = PLAN_TAG_START;
+var WOCHE = [1,2,3,4,5,6,0];   // Mo … So
+/* Satz-Kennungen neu vergeben: 1, 2a/2b (Supersatz = {ss:true} an der zweiten Übung) */
+function planLabels(items){
+  var g=0, grp=items.map(function(it,i){ if(!(i>0&&it[2]&&it[2].ss)) g++; return g; });
+  items.forEach(function(it,i){ var n=grp.filter(function(x){return x===grp[i];}).length, pos=grp.slice(0,i).filter(function(x){return x===grp[i];}).length;
+    it[0]=n>1?grp[i]+'abcdefgh'[pos]:String(grp[i]); });
+  return items;
+}
 var KLIMMZUG_ZIELE = [{v:19,t:'3 Mon.: 18–19'},{v:22,t:'6 Mon.: 20–22'},{v:25,t:'12 Mon.: 25'},{v:30,t:'18–24 Mon.: 30'}];
 
 /* ---------- Zustand ---------- */
@@ -60,6 +70,10 @@ function ergaenze(s){
   MUSKELN.forEach(function(m){ if(!s.settings.band[m]) s.settings.band[m]=BAND_START[m].slice(); });
   if(!s.settings.focus) s.settings.focus=['Arme'];
   if(!s.body) s.body=[];
+  if(!s.plan) s.plan={tpl:JSON.parse(JSON.stringify(TPL_START)),tage:JSON.parse(JSON.stringify(PLAN_TAG_START))};
+  if(!s.plan.tpl.Frei) s.plan.tpl.Frei={name:'Freies Training',sub:'Übungen selbst wählen',items:[]};
+  for(var d=0;d<7;d++) s.plan.tage[d]=(s.plan.tage[d]||[]).filter(function(k){return s.plan.tpl[k];});
+  TPL=s.plan.tpl; PLAN_TAG=s.plan.tage;
   return s;
 }
 
